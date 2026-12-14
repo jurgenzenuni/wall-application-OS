@@ -122,9 +122,7 @@ class Command(BaseCommand):
                 if existing_result and existing_result["image_key"]
                 else f"{uuid.uuid4().hex}.jpg"
             )
-            if existing_result and self._database_image_exists(
-                image_key, row.description, username
-            ):
+            if existing_result and Wallpaper.objects.filter(key=image_key).exists():
                 self._save_result(
                     results,
                     results_path,
@@ -384,15 +382,3 @@ class Command(BaseCommand):
             )
             if cursor.fetchone() is None:
                 raise CommandError(f"Wallify username does not exist: {username}")
-
-    def _database_image_exists(self, image_key, description, username):
-        with connection.cursor() as cursor:
-            cursor.execute(
-                """
-                SELECT 1 FROM images_table
-                WHERE image_key = %s AND description = %s
-                    AND "user" IS NOT DISTINCT FROM %s
-                """,
-                [image_key, description, username],
-            )
-            return cursor.fetchone() is not None

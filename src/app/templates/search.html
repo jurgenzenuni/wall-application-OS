@@ -1,5 +1,5 @@
 <form class="finder" action="{% url 'gallery' %}">
-<label><i class="fa-solid fa-magnifying-glass"></i><input type="search" name="q" value="{{ query }}" aria-label="Search wallpapers" placeholder="Search wallpapers or creators…" maxlength="150"></label>
+<label><i class="fa-solid fa-magnifying-glass"></i><input type="search" name="q" value="{{ query }}" aria-label="Search wallpapers" placeholder="Search wallpapers or creators…" maxlength="255"></label>
 <button class="primary" name="submitted" value="search">Search</button>
 {% if filters %}<div class="rowx">
 {% for key,values,selected in filters %}<select name="{{ key }}" aria-label="{{ key }}" onchange="this.form.submit()">

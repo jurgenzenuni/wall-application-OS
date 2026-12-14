@@ -16,8 +16,6 @@ def legacy_tables():
         cursor.execute("""CREATE TABLE IF NOT EXISTS wallify_users (
             id INTEGER PRIMARY KEY, username TEXT UNIQUE, firstname TEXT, lastname TEXT,
             email TEXT, password TEXT, premium INTEGER DEFAULT 0, pfp BLOB)""")
-        cursor.execute('CREATE TABLE IF NOT EXISTS favorites (image_key TEXT, username TEXT)')
-        cursor.execute('CREATE TABLE IF NOT EXISTS images_table (id INTEGER PRIMARY KEY, image_key TEXT, description TEXT, "user" TEXT, premium BOOLEAN DEFAULT 0)')
     existing = connection.introspection.table_names()
     with connection.schema_editor() as editor:
         for model in (AIGeneration, SupportThread, ThreadMessage):
@@ -39,8 +37,6 @@ class CatalogTests(TransactionTestCase):
         legacy_tables()
         with connection.cursor() as cursor:
             cursor.execute("DELETE FROM wallify_users")
-            cursor.execute("DELETE FROM images_table")
-            cursor.execute("DELETE FROM favorites")
         self.client.post("/signup/",dict(username="kai",password1="test",password2="test"))
         content = BytesIO()
         Image.new("RGB",(160,90),"blue").save(content,"PNG")
@@ -94,18 +90,22 @@ class CatalogTests(TransactionTestCase):
         self.assertContains(self.client.get(url), "Accepted answer")
         self.assertContains(self.client.get("/support/?order=active"), "My scene")
 
-    def test_import(self):
+    def test_search_consolidation(self):
+        from importlib import import_module
+        from django.apps import apps
+        from .models import Search
+
+        migration = import_module("catalog.migrations.0005_consolidate_search_history")
+        Search.objects.create(term="ocean", count=3)
         with connection.cursor() as cursor:
-            cursor.execute("INSERT INTO images_table (image_key, description, user) VALUES ('sun.jpg','sunset, beach','kai')")
-            cursor.execute("INSERT INTO images_table (image_key, description, user, premium) VALUES ('sun.jpg','beach, sand','kai',1)")
-            cursor.execute("INSERT INTO favorites VALUES ('sun.jpg','kai')")
-        for _ in range(2):
-            call_command("sync_catalog")
-        self.assertEqual(Wallpaper.objects.filter(key="sun.jpg").count(),1)
-        self.assertEqual(Activity.objects.filter(kind="saved").count(),1)
-        imported = Wallpaper.objects.get(key="sun.jpg")
-        self.assertEqual(imported.tags, "sunset, beach, sand")
-        self.assertTrue(imported.premium)
+            cursor.execute("CREATE TABLE search_logs (search_term TEXT UNIQUE, search_count INTEGER)")
+            cursor.executemany("INSERT INTO search_logs VALUES (%s, %s)", [("ocean", 4), ("x"*233, 1)])
+        with connection.schema_editor() as editor:
+            migration.consolidate_search_history(apps, editor)
+            migration.consolidate_search_history(apps, editor)
+        self.assertNotIn("search_logs", connection.introspection.table_names())
+        self.assertEqual(Search.objects.get(term="ocean").count, 7)
+        self.assertEqual(Search.objects.get(term="x"*233).count, 1)
 
     def test_daily_and_search(self):
         self.client.post(self.action, {"action":"publish"})
@@ -116,6 +116,10 @@ class CatalogTests(TransactionTestCase):
         self.client.get("/gallery/?q=deep&submitted=search")
         self.client.get("/gallery/?q=deep&submitted=search&page=2")
         self.assertEqual(Search.objects.get().count,1)
+        term = "x" * 233
+        result = self.client.get("/gallery/", {"q": term, "submitted": "search"})
+        self.assertContains(result, 'maxlength="255"')
+        self.assertEqual(Search.objects.get(term=term).count, 1)
 
     def test_follow_and_personalization(self):
         self.client.post(self.action, {"action":"publish"})
@@ -138,21 +142,19 @@ class CatalogTests(TransactionTestCase):
         self.client.post(self.action, {"action": "edit", "title": "Sea", "tags": "coast"})
         self.wall.refresh_from_db()
         self.assertEqual(self.wall.tags, "coast")
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT image_key, description FROM images_table")
-            self.assertEqual(cursor.fetchall(), [(self.wall.key, "coast")])
+        self.assertEqual(self.wall.title, "Sea")
+        self.assertTrue(self.wall.public)
 
-    def test_favorites_only_mirror_public_images(self):
+    def test_favorites_for_private_and_public_images(self):
         for public in (False, True):
             if public:
                 self.client.post(self.action, {"action": "publish"})
             for added in (True, False):
                 response = self.client.post(self.action, {"action": "save"})
                 self.assertEqual(response.json()["saved"], added)
-                with connection.cursor() as cursor:
-                    cursor.execute("SELECT image_key, username FROM favorites")
-                    expected = [(self.wall.key, "kai")] if added and public else []
-                    self.assertEqual(cursor.fetchall(), expected)
+                self.assertEqual(Activity.objects.filter(
+                    user="kai", wall=self.wall, kind="saved"
+                ).exists(), added)
 
     def test_account_routes_and_studio_assets(self):
         from django.contrib.staticfiles import finders

@@ -47,9 +47,10 @@ def page_data(request, walls):
 def gallery(request):
     user = request.session.get("username")
     params = request.GET
-    query = params.get("q", "").strip()[:150]
+    limit = Search._meta.get_field("term").max_length
+    query = params.get("q", "").strip()[:limit]
     if query and params.get("submitted") == "search" and not params.get("page"):
-        search, _ = Search.objects.get_or_create(term=query.casefold()[:150])
+        search, _ = Search.objects.get_or_create(term=query.casefold()[:limit])
         Search.objects.filter(pk=search.pk).update(count=F("count")+1)
     if params.get("sort") == "Following" and not user:
         return redirect("signin")

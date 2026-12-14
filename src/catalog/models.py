@@ -122,5 +122,5 @@ class PinnedThread(models.Model):
 
 
 class Search(models.Model):
-    term = models.CharField(max_length=150, unique=True)
+    term = models.CharField(max_length=255, unique=True)
     count = models.PositiveIntegerField(default=0)

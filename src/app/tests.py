@@ -8,9 +8,10 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import DatabaseError
-from django.test import RequestFactory, TestCase, SimpleTestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from PIL import Image
 
+from catalog.models import Wallpaper
 from catalog.views import upload as upload_image
 
 
@@ -30,19 +31,12 @@ class UploadImageTests(TestCase):
         request.session = {"username": "test-user"}
 
         s3 = MagicMock()
-        database = MagicMock()
-        cursor_context = MagicMock()
-        cursor = cursor_context.__enter__.return_value
-        database.cursor.return_value = cursor_context
-        with (
-            patch("catalog.media.boto3.client", return_value=s3),
-            patch("catalog.persistence.connection", database),
-        ):
+        with patch("catalog.media.boto3.client", return_value=s3):
             response = upload_image(request)
 
         self.assertEqual(response.status_code, 302)
         s3_upload = s3.put_object.call_args.kwargs
-        stored_key = cursor.execute.call_args.args[1][0]
+        stored_key = Wallpaper.objects.get().key
         self.assertRegex(stored_key, r"^[0-9a-f]{32}\.jpg$")
         self.assertEqual(s3_upload["Key"], f"images/{stored_key}")
         self.assertEqual(s3_upload["ContentType"], "image/jpeg")
@@ -84,7 +78,6 @@ class ImportImagesCommandTests(TestCase):
         with (
             patch("app.management.commands.import_images.connection", database),
             patch("app.management.commands.import_images.boto3.client", return_value=s3),
-            patch("catalog.persistence.connection", database),
             override_settings(AWS_STORAGE_BUCKET_NAME="test-bucket"),
         ):
             call_command(
@@ -104,14 +97,15 @@ class ImportImagesCommandTests(TestCase):
             self._run_command(images_dir, manifest, cursor, s3)
 
         s3_upload = s3.put_object.call_args.kwargs
-        stored_key = cursor.execute.call_args_list[-1].args[1][0]
+        stored_key = Wallpaper.objects.get().key
         self.assertRegex(stored_key, r"^[0-9a-f]{32}\.jpg$")
         self.assertEqual(s3_upload["Key"], f"images/{stored_key}")
         self.assertEqual(s3_upload["ContentType"], "image/jpeg")
         with Image.open(io.BytesIO(s3_upload["Body"])) as result:
             self.assertEqual(result.format, "JPEG")
+        wall = Wallpaper.objects.get()
         self.assertEqual(
-            cursor.execute.call_args_list[-1].args[1][1:],
+            [wall.tags, wall.owner],
             ["cat, black cat", "test-user"],
         )
 
@@ -137,13 +131,13 @@ class ImportImagesCommandTests(TestCase):
             images_dir, manifest = self._create_batch(Path(temp_dir))
             cursor = MagicMock()
             cursor.fetchone.return_value = (1,)
-            cursor.execute.side_effect = [None, DatabaseError("insert failed")]
+            cursor.fetchone.return_value = (1,)
             s3 = MagicMock()
 
-            with self.assertRaises(CommandError):
+            with patch.object(Wallpaper, "save", side_effect=DatabaseError("insert failed")), self.assertRaises(CommandError):
                 self._run_command(images_dir, manifest, cursor, s3)
 
-        stored_key = cursor.execute.call_args_list[-1].args[1][0]
+        stored_key = s3.put_object.call_args.kwargs["Key"].removeprefix("images/")
         s3.delete_object.assert_called_once_with(
             Bucket="test-bucket",
             Key=f"images/{stored_key}",
@@ -162,12 +156,24 @@ class ImportImagesCommandTests(TestCase):
                 images_dir, manifest, retry_cursor, retry_s3, username=None
             )
 
-        insert_parameters = cursor.execute.call_args.args[1]
-        self.assertRegex(insert_parameters[0], r"^[0-9a-f]{32}\.jpg$")
-        self.assertEqual(
-            insert_parameters,
-            [insert_parameters[0], "cat, black cat", None],
-        )
+        wall = Wallpaper.objects.get()
+        self.assertRegex(wall.key, r"^[0-9a-f]{32}\.jpg$")
+        self.assertEqual(wall.tags, "cat, black cat")
+        self.assertEqual(wall.owner, "")
         s3.put_object.assert_called_once()
         retry_s3.put_object.assert_not_called()
         retry_cursor.execute.assert_not_called()
+
+    def test_pending_import_uses_existing_catalog_key(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            images_dir, manifest = self._create_batch(Path(temp_dir))
+            cursor = MagicMock()
+            cursor.fetchone.return_value = (1,)
+            self._run_command(images_dir, manifest, cursor, MagicMock())
+            results = manifest.parent / "import_results.csv"
+            results.write_text(results.read_text().replace("success", "pending"))
+            retry = MagicMock()
+            self._run_command(images_dir, manifest, cursor, retry)
+            retry.put_object.assert_not_called()
+            self.assertEqual(Wallpaper.objects.count(), 1)
+            self.assertIn("success", results.read_text())
