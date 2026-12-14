@@ -17,12 +17,36 @@ textarea.addEventListener('input', function () {
     this.style.height = this.scrollHeight + 'px';
 });
 
-// Form submission
+async function requestGeneration(form, polling) {
+    const body = polling ? new FormData() : new FormData(form);
+    if (polling) body.set('action', 'status');
+    const response = await fetch(form.getAttribute('action'), {
+        method: 'POST',
+        body,
+        headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': form.elements.csrfmiddlewaretoken.value
+        }
+    });
+    if (response.redirected || response.status === 401) {
+        throw new Error('Your session expired. Sign in again.');
+    }
+    if (!response.headers.get('content-type')?.includes('application/json')) {
+        if (response.status === 403) throw new Error('Refresh Studio to renew your session.');
+        throw new Error('Studio returned an unexpected response (HTTP ' + response.status +
+            '). Refresh Studio to check progress before starting another generation.');
+    }
+    const data = await response.json().catch(() => null);
+    if (!data) throw new Error('Incomplete Studio response. Refresh to check progress.');
+    return {response, data};
+}
+
 const submitForm = async function (e) {
-    e.preventDefault();
+    e?.preventDefault();
 
     // Get all required elements at the start
-    const form = this;
+    const form = generateForm;
     const button = form.querySelector('.generate-btn');
     const dots = form.querySelector('.loading-dots');
 
@@ -40,17 +64,15 @@ const submitForm = async function (e) {
         dots.style.display = 'inline';
         loadingOverlay.style.display = 'flex';
 
-        const response = await fetch(form.action, {
-            method: 'POST',
-            body: new FormData(form),
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-            }
-        });
-
-        const data = await response.json();
-
+        const polling = form.dataset.pending === 'true';
+        let result = await requestGeneration(form, polling);
+        while (result.response.status === 202 && result.data.pending) {
+            form.dataset.pending = 'true';
+            await new Promise(resolve => setTimeout(resolve, 3000));
+            result = await requestGeneration(form, true);
+        }
+        const {response, data} = result;
+        form.dataset.pending = 'false';
         if (!response.ok) {
             if (data && data.upgrade) {
                 // Show premium modal
@@ -117,6 +139,7 @@ const submitForm = async function (e) {
 
 // Add form submission listener
 generateForm.addEventListener('submit', submitForm);
+if (generateForm.dataset.pending === 'true') submitForm();
 
 // Showcase scroll-in animations
 (function setupShowcaseAnimations() {

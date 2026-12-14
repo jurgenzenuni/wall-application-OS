@@ -1,3 +1,5 @@
+import logging
+import time
 from dotenv import load_dotenv
 from typing import Any, Optional
 import uuid
@@ -5,12 +7,14 @@ import uuid
 import replicate
 import requests
 
-from django.db import connection
+from django.db import DatabaseError
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
 
 from .billing import premium_status
+from .models import AIGeneration
+from catalog.models import Wallpaper
 from catalog.discovery import visible
 from catalog.media import ingest
 
@@ -71,112 +75,116 @@ def _extract_image_url(o: Any) -> Optional[str]:
         return None
     return None
 
+logger = logging.getLogger(__name__)
+JOB = "studio_prediction"
+
+
+def _pending(request, username):
+    job = request.session.get(JOB)
+    if job and job["owner"] == username and time.time() - job["started"] < 1800:
+        return job
+    return None
+
+
+def _used(username):
+    return AIGeneration.objects.filter(
+        username=username, created_at__date=timezone.now().date()
+    ).count()
+
+
+def _start(request, username):
+    prompt = request.POST.get("prompt", "").strip()
+    if not prompt:
+        return JsonResponse({"error": "Describe your wallpaper first."}, status=400)
+    if not premium_status(request) and _used(username) >= 3:
+        return JsonResponse({"error": "Daily limit reached.", "upgrade": True}, status=403)
+
+    style = request.POST.get("style", "")[:100]
+    if style:
+        prompt += ", " + style
+    ratio = request.POST.get("aspect_ratio")
+    if ratio not in {"9:16", "16:9", "1:1", "21:9"}:
+        ratio = "9:16"
+
+    prediction = replicate.models.predictions.create(
+        model="google/nano-banana-2",
+        input={"prompt": prompt, "aspect_ratio": ratio, "resolution": "4K", "output_format": "png"},
+    )
+    # Keep the provider ID and publishing choice server-side across short requests.
+    request.session[JOB] = {
+        "id": prediction.id, "owner": username, "started": time.time(),
+        "prompt": prompt, "style": style, "ratio": ratio,
+        "public": request.POST.get("publish") == "yes", "key": uuid.uuid4().hex,
+    }
+    return JsonResponse({"pending": True}, status=202)
+
+
+def _finish(job, url):
+    # Retrying a status check after a dropped response must not consume another credit.
+    AIGeneration.objects.get_or_create(
+        username=job["owner"], image_url=url,
+        defaults={"prompt": job["prompt"], "aspect_ratio": job["ratio"]},
+    )
+    try:
+        image = requests.get(url, timeout=(4, 12))
+        image.raise_for_status()
+        mime = image.headers.get("Content-Type", "").split(";")[0]
+        extension = {"image/png": "png", "image/webp": "webp"}.get(mime, "jpg")
+        key = f'ai/{job["key"]}.{extension}'
+        wall = Wallpaper.objects.filter(key=key, owner=job["owner"]).first()
+        if not wall:
+            wall = ingest(image.content, key, job["owner"], job["prompt"][:90],
+                          "AI, " + (job["style"] or "Digital art"), job["public"], job["prompt"])
+        return JsonResponse({"success": True, "image_url": wall.preview, "detail": wall.link})
+    except Exception:
+        logger.exception("Studio could not store the generated wallpaper")
+        return JsonResponse({"success": True, "image_url": url, "temporary": True})
+
+
+def _poll(request, job):
+    if not job:
+        return JsonResponse({"error": "No active generation. Check your Studio history."}, status=409)
+    prediction = replicate.predictions.get(job["id"])
+    if prediction.status in {"starting", "processing", "queued"}:
+        return JsonResponse({"pending": True}, status=202)
+    url = _extract_image_url(prediction.output) if prediction.status == "succeeded" else None
+    if not url:
+        logger.warning("Studio prediction ended with status %s", prediction.status)
+        # Django skips session saves on 5xx responses. Persist terminal failures.
+        request.session.pop(JOB, None)
+        return JsonResponse({"error": "Generation failed or was canceled. Try another prompt."}, status=422)
+    response = _finish(job, url)
+    request.session.pop(JOB, None)
+    return response
+
+
 def generate_image(request):
-    username = request.session.get('username')
-    profile_picture_url = '/static/images/dpfp.png'
-
-    if username:
-        profile_picture_url = f'/profile-picture/{username}'
-
-    # Load environment variables from .env file
-    load_dotenv()
-
-    if request.method == 'POST' and username:
-        if not request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-            return JsonResponse({'error': 'Invalid request'}, status=400)
-
-        prompt = request.POST.get('prompt')
-        if not prompt or not prompt.strip():
-            return JsonResponse({'error':'Describe your wallpaper first.'}, status=400)
-        style = request.POST.get('style')
-        if style:
-            prompt += ', ' + style[:100]
-        aspect_ratio = request.POST.get('aspect_ratio', '9:16')
-        if aspect_ratio not in {'9:16', '16:9', '1:1', '21:9'}:
-            aspect_ratio = '9:16'
-
-        is_premium = premium_status(request)
-
-        # Check daily limit (skip if premium)
-        today = timezone.now().date()
-        with connection.cursor() as cursor:
-            cursor.execute("""
-                SELECT COUNT(*)
-                FROM ai_generations
-                WHERE username = %s
-                AND DATE(created_at) = %s
-            """, [username, today])
-            daily_count = cursor.fetchone()[0]
-
-            if not is_premium and daily_count >= 3:
-                return JsonResponse({
-                    'error': 'Daily limit reached! You can generate up to 3 images per day.',
-                    'upgrade': True
-                }, status=403)
-
+    username = request.session.get("username")
+    job = _pending(request, username)
+    if request.method == "POST":
+        if not username:
+            return JsonResponse({"error": "Your session expired. Sign in again."}, status=401)
+        if request.headers.get("X-Requested-With") != "XMLHttpRequest":
+            return JsonResponse({"error": "Invalid request"}, status=400)
         try:
-            output = replicate.run(
-                "google/nano-banana-2",
-                input={
-                    "prompt": prompt,
-                    "aspect_ratio": aspect_ratio,
-                    "resolution": "4K",
-                    "output_format": "png"
-                }
-            )
+            if request.POST.get("action") == "status":
+                return _poll(request, job)
+            if job:
+                return JsonResponse({"pending": True}, status=202)
+            load_dotenv()
+            return _start(request, username)
+        except DatabaseError:
+            logger.exception("Studio database error")
+            return JsonResponse({"error": "Studio could not access your generation history."}, status=503)
+        except Exception:
+            logger.exception("Studio prediction request failed")
+            return JsonResponse({"error": "Studio could not reach the image provider. Refresh Studio to check progress."}, status=502)
 
-            image_url = _extract_image_url(output)
-            if not image_url:
-                # Log unexpected shape for debugging
-                print("Unexpected Replicate output shape:", type(output), output)
-                return JsonResponse({'error': 'Failed to parse image URL from model output'}, status=500)
-
-            # Record the generation in database
-            with connection.cursor() as cursor:
-                cursor.execute("""
-                    INSERT INTO ai_generations
-                    (username, prompt, image_url, aspect_ratio, created_at)
-                    VALUES (%s, %s, %s, %s, %s)
-                """, [username, prompt, image_url, aspect_ratio, timezone.now()])
-
-            # Download the image and mirror it into our S3 + DB like manual uploads
-            try:
-                r = requests.get(image_url, timeout=30)
-                if not r.ok or not r.content:
-                    raise RuntimeError(f"Failed to download generated image: status {r.status_code}")
-
-                content = r.content
-                # Infer content type and extension
-                content_type = r.headers.get('Content-Type', 'image/jpeg')
-                ext = 'jpg'
-                if 'png' in content_type:
-                    ext = 'png'
-                elif 'jpeg' in content_type or 'jpg' in content_type:
-                    ext = 'jpg'
-                elif 'webp' in content_type:
-                    ext = 'webp'
-
-                wall = ingest(content, f'ai/{uuid.uuid4().hex}.{ext}', username,
-                              prompt[:90], "AI, " + (style or "Digital art"),
-                              request.POST.get("publish") == "yes", prompt)
-                return JsonResponse({"success": True, "image_url": wall.preview, "detail": wall.link})
-
-            except Exception as e:
-                # If mirroring fails, still return the generated image URL so the user sees it
-                print(f"S3 mirror failed: {e}")
-                return JsonResponse({'success': True, 'image_url': image_url, 'mirror_error': str(e)})
-
-        except Exception as e:
-            print(f"Error generating image: {str(e)}")  # Add logging
-            return JsonResponse({'error': str(e)}, status=500)
-
-    from .models import AIGeneration
-    used = AIGeneration.objects.filter(username=username, created_at__date=timezone.now().date()).count() if username else 0
-    return render(request, 'generate_image.html', {
-        'remaining': max(0, 3-used), 'is_premium': request.session.get('is_premium'),
-        'recent': visible(username).filter(owner=username, ai=True)[:8] if username else [],
-
-        'image_url': None,
-        'username': username,
-        'profile_picture_url': profile_picture_url
+    return render(request, "generate_image.html", {
+        "remaining": max(0, 3 - _used(username)) if username else 3,
+        "is_premium": request.session.get("is_premium"),
+        "recent": visible(username).filter(owner=username, ai=True)[:8] if username else [],
+        "pending": bool(job),
+        "username": username,
+        "profile_picture_url": f"/profile-picture/{username}/" if username else "/static/images/dpfp.png",
     })

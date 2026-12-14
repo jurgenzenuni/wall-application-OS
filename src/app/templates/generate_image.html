@@ -48,7 +48,7 @@ Scenary Studio
         </div>
     </section>
 
-    <form id="generateForm" class="prompt-form" method="post" action="{% url 'generate_image' %}">
+    <form id="generateForm" data-pending="{{ pending|yesno:'true,false' }}" class="prompt-form" method="post" action="{% url 'generate_image' %}">
         {% csrf_token %}
         <input type="hidden" name="aspect_ratio" id="aspectRatio" value="9:16">
         <textarea name="prompt" class="prompt-input" placeholder="Describe the image you want to create..."
@@ -119,5 +119,5 @@ Scenary Studio
 {% endblock %}
 
 {% block extra_js %}
-{% if username %}<script src="{% static 'studio.js' %}"></script>{% endif %}
+{% if username %}<script src="{% static 'studio.js' %}?v=3"></script>{% endif %}
 {% endblock %}

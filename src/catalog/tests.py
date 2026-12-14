@@ -166,9 +166,13 @@ class CatalogTests(TransactionTestCase):
         self.assertContains(self.client.get("/profile/"), "@kai")
 
     @patch("app.studio.requests.get")
-    @patch("app.studio.replicate.run")
-    def test_studio_creates_private_draft(self, generate, download):
-        generate.return_value = ["https://example.invalid/image.png"]
+    @patch("app.studio.replicate")
+    def test_studio_creates_private_draft(self, provider, download):
+        generate = provider.models.predictions.create
+        generate.return_value.id = "prediction-1"
+        prediction = provider.predictions.get.return_value
+        prediction.status = "processing"
+        prediction.output = ["https://example.invalid/image.png"]
         content = BytesIO()
         Image.new("RGB", (100, 100), "red").save(content, "JPEG")
         download.return_value.content = content.getvalue()
@@ -177,7 +181,17 @@ class CatalogTests(TransactionTestCase):
             "/generate_image/", {"prompt": "sky", "aspect_ratio": "16:9"},
             HTTP_X_REQUESTED_WITH="XMLHttpRequest",
         )
+        self.assertEqual(response.status_code, 202)
+        self.assertContains(self.client.get("/generate_image/"), 'data-pending="true"')
+        self.assertEqual(self.studio_post(prompt="duplicate").status_code, 202)
+        generate.assert_called_once()
+        self.assertEqual(self.studio_post(action="status").status_code, 202)
+        download.assert_not_called()
+        provider.predictions.get.assert_called_once_with("prediction-1")
+        prediction.status = "succeeded"
+        response = self.studio_post(action="status")
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.studio_post(action="status").status_code, 409)
         self.assertEqual(generate.call_args.kwargs["input"]["aspect_ratio"], "16:9")
         self.assertIn("detail", response.json())
         self.assertFalse(Wallpaper.objects.get(ai=True).public)
@@ -189,3 +203,23 @@ class CatalogTests(TransactionTestCase):
         self.assertEqual(response.json(), checkout.return_value)
         self.assertTrue(checkout.call_args.kwargs["cancel_url"].endswith("/premium/"))
         self.assertEqual(checkout.call_args.kwargs["client_reference_id"], "kai")
+
+    def studio_post(self, **data):
+        return self.client.post("/generate_image/", data, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+
+    def test_studio_expired_session_returns_json(self):
+        self.client.logout()
+        response = self.studio_post(prompt="sky")
+        self.assertEqual(response.status_code, 401)
+        self.assertIn("error", response.json())
+
+    @patch("app.studio.replicate")
+    def test_studio_failed_prediction_clears_pending(self, provider):
+        provider.models.predictions.create.return_value.id = "prediction-2"
+        self.assertEqual(self.studio_post(prompt="sky").status_code, 202)
+        provider.predictions.get.return_value.status = "failed"
+        with self.assertLogs("app.studio", level="WARNING"):
+            response = self.studio_post(action="status")
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("error", response.json())
+        self.assertEqual(self.studio_post(action="status").status_code, 409)
