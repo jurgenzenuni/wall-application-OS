@@ -1,6 +1,5 @@
 import io
 import tempfile
-from contextlib import nullcontext
 from io import StringIO
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -9,13 +8,13 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import DatabaseError
-from django.test import RequestFactory, SimpleTestCase, override_settings
+from django.test import RequestFactory, TestCase, SimpleTestCase, override_settings
 from PIL import Image
 
-from .views import upload_image
+from catalog.views import upload as upload_image
 
 
-class UploadImageTests(SimpleTestCase):
+class UploadImageTests(TestCase):
     def test_webp_upload_is_converted_to_jpeg_in_images_folder(self):
         source = io.BytesIO()
         Image.new("RGBA", (16, 16), (255, 0, 0, 0)).save(
@@ -36,8 +35,8 @@ class UploadImageTests(SimpleTestCase):
         cursor = cursor_context.__enter__.return_value
         database.cursor.return_value = cursor_context
         with (
-            patch("app.views.boto3.client", return_value=s3),
-            patch("app.views.connection", database),
+            patch("catalog.media.boto3.client", return_value=s3),
+            patch("catalog.persistence.connection", database),
         ):
             response = upload_image(request)
 
@@ -53,7 +52,7 @@ class UploadImageTests(SimpleTestCase):
             self.assertGreaterEqual(min(result.convert("RGB").getpixel((8, 8))), 250)
 
 
-class ImportImagesCommandTests(SimpleTestCase):
+class ImportImagesCommandTests(TestCase):
     def _create_batch(self, batch_dir):
         images_dir = batch_dir / "images"
         images_dir.mkdir()
@@ -72,8 +71,6 @@ class ImportImagesCommandTests(SimpleTestCase):
         cursor_context = MagicMock()
         cursor_context.__enter__.return_value = cursor
         database.cursor.return_value = cursor_context
-        transaction = MagicMock()
-        transaction.atomic.return_value = nullcontext()
         command_args = [
             "--images-dir",
             str(images_dir),
@@ -87,7 +84,7 @@ class ImportImagesCommandTests(SimpleTestCase):
         with (
             patch("app.management.commands.import_images.connection", database),
             patch("app.management.commands.import_images.boto3.client", return_value=s3),
-            patch("app.management.commands.import_images.transaction", transaction),
+            patch("catalog.persistence.connection", database),
             override_settings(AWS_STORAGE_BUCKET_NAME="test-bucket"),
         ):
             call_command(

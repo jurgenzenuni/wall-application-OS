@@ -10,20 +10,20 @@
     <!-- Logo -->
     <header class="auth-header">
         <a href="{% url 'homepage' %}" class="logo">
-            <img src="/static/images/wlogo4.png" alt="Wallify">
+            <img src="/static/images/wlogo4.png" alt="Scenary">
         </a>
     </header>
 
     <!-- Register Card -->
     <div class="auth-card">
         <h1 class="auth-title">Create Account</h1>
-        <p class="auth-subtitle">Join Wallify today</p>
+        <p class="auth-subtitle">Join Scenary today</p>
 
         {% if msg %}
         <div class="auth-message error">{{ msg }}</div>
         {% endif %}
 
-        <form class="auth-form" method="post">
+        <form data-account class="auth-form" method="post">
             {% csrf_token %}
             
             <div class="form-group row">
@@ -102,7 +102,7 @@
                 >
             </div>
 
-            <button type="submit" class="auth-submit">Create Account</button>
+            <label>Favorite topics (optional)<input class="auth-form-input" name="interests" maxlength="160" value="{{ creator.interests }}" placeholder="Space, nature, anime"></label><button type="submit" class="auth-submit">Create Account</button>
         </form>
 
         <div class="auth-footer">

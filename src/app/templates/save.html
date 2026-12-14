@@ -1,0 +1,9 @@
+{% if username %}
+<form class="save" method="post" action="{% url 'change' wall.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save">
+    <button type="submit" aria-label="Favorite" title="{% if wall.saved %}Remove from{% else %}Add to{% endif %} Favorites" aria-pressed="{{ wall.saved|yesno:'true,false' }}">{% if wall.saved %}♥{% else %}♡{% endif %}</button>
+</form>
+{% else %}
+<button aria-label="Sign in to add to Favorites" title="Sign in to add to Favorites" data-bs-toggle="modal" data-bs-target="#loginModal">♡</button>
+{% endif %}

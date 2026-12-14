@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block head_title %}{{ group.name }} · Scenary{% endblock %}
+{% block content %}<main class="sc"><div class="wrap"><small>COLLECTION BY @{{ group.owner }}</small>
+<header><h1>{{ group.name }}</h1>{% if group.public %}<button data-share="{{ request.path }}">Share ↗</button>{% endif %}
+{% if group.owner == username %}<form method="post">{% csrf_token %}<button>Make {% if group.public %}private{% else %}public{% endif %}</button></form>{% endif %}</header>
+{% include 'pages.html' %}</div></main>{% endblock %}

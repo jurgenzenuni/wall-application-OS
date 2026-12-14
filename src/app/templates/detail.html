@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block head_title %}{{ wall.title }} · Scenary{% endblock %}
+{% block content %}<main class="sc"><div class="wrap">
+<header><a href="/gallery/">← Explore</a><button id="expand">Fullscreen ⛶</button></header>
+<div class="split"><section class="stage"><div id="device"><img src="{{ wall.preview }}" alt="{{ wall.title }}"><b>09:41</b></div></section>
+<aside class="panel"><small>{% if wall.ai %}STUDIO · {% endif %} {% if wall.public %}WALLPAPER{% else %}PRIVATE{% endif %}</small>
+<h2>{{ wall.title }}</h2>{% if wall.owner %}<a href="{% url 'profile_other' wall.owner %}">@{{ wall.owner }} ↗</a>{% endif %}
+<p>{% if wall.width %}{{ wall.width }} × {{ wall.height }} · {{ wall.size|filesizeformat }} · {% endif %}{{ wall.downloads }} downloads · <span id="favorite-count">{{ wall.saves }} favorite{{ wall.saves|pluralize }}</span></p>
+<div class="rowx">{% include 'save.html' %}{% if wall.public %}<button data-share="{{ wall.link }}">Share ↗</button>{% endif %}</div>
+{% if username %}
+<details class="collection-picker">
+    <summary>＋ Add to collection</summary>
+    <form method="post" action="{% url 'change' wall.pk %}">
+        {% csrf_token %}
+        {% if shelves %}
+        <label>Choose a collection
+            <select name="shelf" required>
+                {% for shelf in shelves %}<option value="{{ shelf.pk }}">{{ shelf.name }} · {{ shelf.public|yesno:"Public,Private" }}</option>{% endfor %}
+            </select>
+        </label>
+        <button name="action" value="collect">Add to collection</button>
+    </form>
+    <hr>
+    <form method="post" action="{% url 'change' wall.pk %}">
+        {% csrf_token %}
+        {% endif %}
+        <label>New collection name<input name="name" placeholder="Weekend landscapes" maxlength="64" required pattern=".*\S.*"></label>
+        {% if wall.public %}<label><input type="checkbox" name="public"> Make collection public</label>{% endif %}
+        <button class="primary" name="action" value="collect">Create and add</button>
+    </form>
+</details>
+{% endif %}
+<hr><label>Preview on device<select id="fit">
+<option value="original">Original</option><option value="phone">Lock screen · 1080 × 1920</option>
+<option value="desktop">Desktop · 1920 × 1080</option><option value="4k">4K · 3840 × 2160</option><option value="tablet">Tablet · 2048 × 1536</option><option value="wide">Ultrawide · 2560 × 1080</option><option value="dual">Dual · 3840 × 1080</option></select></label>
+<form id="crop" action="{% url 'asset' wall.pk 'original' %}">
+<div hidden><label>Horizontal<input type="range" name="x"></label><label>Vertical<input type="range" name="y"></label><p>Exports resize to fit, including upscaling.</p></div>
+<button class="primary">Download ↓</button></form>
+<div class="rowx">{% if wall.color %}<a href="/gallery/?color={{ wall.hue }}"><i class="swatch" style="background:{{ wall.color }}"></i> {{ wall.hue }}</a>{% endif %}
+{% for tag in tags %}<a href="/gallery/?q={{ tag|urlencode }}">{{ tag }}</a>{% endfor %}</div>
+{% if username %}
+
+{% if wall.public %}<form method="post" action="{% url 'change' wall.pk %}">{% csrf_token %}<button name="action" value="cover">Set as profile cover</button></form>{% endif %}
+{% if wall.owner == username %}
+<details><summary>Edit wallpaper</summary><form method="post" action="{% url 'change' wall.pk %}">{% csrf_token %}
+<label>Title<input name="title" value="{{ wall.title }}" required></label><label>Tags<input name="tags" value="{{ wall.tags }}"></label><button name="action" value="edit">Save changes</button></form></details>
+{% if wall.prompt %}<a href="/generate_image/?prompt={{ wall.prompt|urlencode }}">Remix in Studio ↗</a>{% endif %}
+{% if not wall.public %}<form method="post" action="{% url 'change' wall.pk %}" onsubmit="return confirm('Publish permanently to the public gallery?')">{% csrf_token %}<button name="action" value="publish">Publish publicly</button></form>{% endif %}
+{% endif %}{% endif %}
+</aside></div>
+<header><h2>More like this</h2></header>{% include 'cards.html' with walls=related %}
+</div></main>{% endblock %}

@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block head_title %}
+Premium
+{% endblock head_title %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'homepage.css' %}">
+{% endblock extra_css %}
+
+{% block content %}
+<section class="pricing-section-new">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-badge">Pricing</span>
+            <h2 class="section-title">Simple, transparent <span class="text-gradient">pricing</span></h2>
+            <p class="section-subtitle">Start free, upgrade when you need more power</p>
+        </div>
+
+        <div class="pricing-grid">
+            <!-- Free Plan -->
+            <div class="pricing-card-new in-view">
+                <div class="pricing-header">
+                    <h3 class="plan-title">Free</h3>
+                    <div class="plan-price">
+                        <span class="currency">$</span>
+                        <span class="amount">0</span>
+                        <span class="period">/month</span>
+                    </div>
+                    <p class="plan-description">Perfect for getting started</p>
+                </div>
+                <div class="pricing-features">
+                    <div class="feature-item">
+                        <div class="feature-check">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </div>
+                        <span>3 AI generations per day</span>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-check">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </div>
+                        <span>Full gallery access</span>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-check">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </div>
+                        <span>Upload & share images</span>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-check">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </div>
+                        <span>Community forums</span>
+                    </div>
+                </div>
+                <div class="pricing-cta">
+                    {% if is_premium %}
+                    <a href="{% url 'generate_image' %}" class="btn-pricing-outline">Keep Creating</a>
+                    {% elif username %}
+                    <a href="{% url 'generate_image' %}" class="btn-pricing-outline">Start Generating</a>
+                    {% else %}
+                    <button class="btn-pricing-outline" data-bs-toggle="modal" data-bs-target="#registerModal">Get Started Free</button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Premium Plan -->
+            <div class="pricing-card-new in-view premium">
+                <div class="popular-badge">{% if is_premium %}Active{% else %}Most Popular{% endif %}</div>
+                <div class="pricing-header">
+                    <h3 class="plan-title">Premium</h3>
+                    <div class="plan-price">
+                        <span class="currency">$</span>
+                        <span class="amount">2.99</span>
+                        <span class="period">/month</span>
+                    </div>
+                    <p class="plan-description">For serious creators</p>
+                </div>
+                <div class="pricing-features">
+                    <div class="feature-item">
+                        <div class="feature-check premium-check">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </div>
+                        <span><strong>Unlimited</strong> AI generations</span>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-check premium-check">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </div>
+                        <span>Everything in Free</span>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-check premium-check">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </div>
+                        <span>Priority support</span>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-check premium-check">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </div>
+                        <span>Early access to new features</span>
+                    </div>
+                </div>
+                <div class="pricing-cta">
+                    {% if is_premium %}
+                    <button class="btn-pricing-primary" disabled>You're Premium ✓</button>
+                    {% else %}
+                    <button id="goPremiumButton" class="btn-pricing-primary">
+                        <span>Go Premium</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'premium.js' %}"></script>
+{% endblock extra_js %}

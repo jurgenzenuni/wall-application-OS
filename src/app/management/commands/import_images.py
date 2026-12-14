@@ -10,10 +10,14 @@ import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db import DatabaseError, connection, transaction
+from django.db import DatabaseError, connection
 from PIL import Image
 
 from app.image_utils import convert_image_to_jpeg
+from catalog.models import Wallpaper
+from catalog.persistence import save_public_wallpaper
+from catalog.media import analyze
+from django.utils import timezone
 
 
 @dataclass(frozen=True)
@@ -169,15 +173,10 @@ class Command(BaseCommand):
                 continue
 
             try:
-                with transaction.atomic():
-                    with connection.cursor() as cursor:
-                        cursor.execute(
-                            """
-                            INSERT INTO images_table (image_key, description, "user")
-                            VALUES (%s, %s, %s)
-                            """,
-                            [image_key, row.description, username],
-                        )
+                wall = Wallpaper(key=image_key, tags=row.description, title=Path(row.filename).stem[:150],
+                                 owner=username or "", created=timezone.now())
+                analyze(wall, jpeg_content)
+                save_public_wallpaper(wall)
             except DatabaseError as error:
                 try:
                     s3.delete_object(Bucket=settings.AWS_STORAGE_BUCKET_NAME, Key=s3_key)

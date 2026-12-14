@@ -55,7 +55,7 @@
             <!-- Messages -->
             <div class="messages-list">
                 {% for message in messages %}
-                <div class="message-item {% if message.is_admin_reply %}admin-reply{% endif %}">
+                <div id="post-{{ message.pk }}" {% if message.extra.parent_id %}style="margin-left:5%"{% endif %} class="message-item {% if message.is_admin_reply %}admin-reply{% endif %}">
                     <div class="message-avatar">
                         {{ message.author_username|first|upper }}
                     </div>
@@ -68,7 +68,15 @@
                             <span class="message-time">{{ message.created_at|timesince }} ago</span>
                         </div>
                         <div class="message-body">
+                            {% if message.extra.parent_id %}<a href="#post-{{ message.extra.parent_id }}">↖ Parent reply</a>{% endif %}
                             {{ message.content|linebreaks }}
+                            {% if message.extra.image.public %}<a href="{{ message.extra.image.link }}"><img style="max-width:100%;border-radius:14px" src="{{ message.extra.image.thumb }}" alt="{{ message.extra.image.title }}"></a>{% endif %}
+                            {% if message.accepted %}<strong>✓ Accepted answer</strong>{% endif %}
+                            {% if username %}<form method="post">{% csrf_token %}
+                            <button class="btn btn-sm btn-outline-info" type="button" onclick="document.querySelector('#parent').value='{{ message.pk }}';document.querySelector('.reply-textarea').focus()">Reply</button>
+                            <button class="btn btn-sm btn-outline-info" name="vote" value="{{ message.id }}">♡ {{ message.votes }}</button>
+                            {% if username == thread.author_username and not forloop.first %}<button class="btn btn-sm btn-outline-info" name="answer" value="{{ message.id }}">Accept answer</button>{% endif %}
+                            </form>{% endif %}
                         </div>
                     </div>
                 </div>
@@ -82,6 +90,8 @@
             <h3 class="reply-card-title">Post a Reply</h3>
             <form method="POST">
                 {% csrf_token %}
+                <select class="filter-select" name="parent" id="parent" aria-label="Reply to"><option value="">Reply to thread</option>{% for m in messages %}<option value="{{ m.pk }}">@{{ m.author_username }} · {{ m.content|truncatechars:32 }}</option>{% endfor %}</select>
+                {% include 'post_tools.html' %}
                 <textarea class="reply-textarea" name="content" placeholder="Write your reply here..." required></textarea>
                 <button type="submit" class="btn-forums-primary">
                     <i class="fas fa-paper-plane"></i> Post Reply

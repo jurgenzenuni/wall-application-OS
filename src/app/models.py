@@ -44,6 +44,9 @@ class SupportThread(models.Model):
         ('closed', 'Closed')
     ], default='open')
     category = models.CharField(max_length=50, choices=[
+        ('showcase', 'Showcase'), ('requests', 'Wallpaper requests'),
+        ('setups', 'Desktop setups'), ('ai', 'AI creations'),
+        ('photo', 'Photography'), ('weekly', 'Weekly challenge'),
         ('technical', 'Technical Support'),
         ('order', 'Order Issues'),
         ('general', 'General Questions'),

@@ -1,3 +1,4 @@
+from catalog.models import PinnedThread
 from django.contrib import admin
 from .models import WallifyUser, AIGeneration
 
@@ -11,4 +12,9 @@ class WallifyUserAdmin(admin.ModelAdmin):
 class AIGenerationAdmin(admin.ModelAdmin):
     list_display = ('id', 'username', 'prompt', 'created_at')
     search_fields = ('username', 'prompt')
-    ordering = ('-created_at',) 
+    ordering = ('-created_at',)
+
+
+@admin.register(PinnedThread)
+class PinnedThreadAdmin(admin.ModelAdmin):
+    list_display = ["thread_id"]

@@ -10,7 +10,7 @@
     <!-- Logo -->
     <header class="auth-header">
         <a href="{% url 'homepage' %}" class="logo">
-            <img src="/static/images/wlogo4.png" alt="Wallify">
+            <img src="/static/images/wlogo4.png" alt="Scenary">
         </a>
     </header>
 
@@ -23,7 +23,7 @@
         <div class="auth-message error">{{ msg }}</div>
         {% endif %}
 
-        <form class="auth-form" method="post">
+        <form data-account class="auth-form" method="post">
             {% csrf_token %}
             
             <div class="form-group">

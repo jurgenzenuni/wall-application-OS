@@ -10,7 +10,7 @@
     <a href="{% url 'generate_image' %}"
         class="mobile-nav-item {% if request.path == '/generate_image/' %}active{% endif %}" aria-label="AI">
         <i class="fa-solid fa-wand-magic-sparkles"></i>
-        <span>AI</span>
+        <span>Studio</span>
     </a>
 
     {% if username %}
@@ -33,13 +33,13 @@
     <a href="{% url 'gallery' %}" class="mobile-nav-item {% if request.path == '/gallery/' %}active{% endif %}"
         aria-label="Gallery">
         <i class="fa-regular fa-images"></i>
-        <span>Gallery</span>
+        <span>Explore</span>
     </a>
 
     <a href="{% url 'support' %}" class="mobile-nav-item {% if request.path == '/support/' %}active{% endif %}"
         aria-label="Forums">
         <i class="fa-regular fa-comments"></i>
-        <span>Forums</span>
+        <span>Community</span>
     </a>
 
     <!-- Rightmost: Theme toggle -->
@@ -63,6 +63,8 @@
                 <i class="fa-regular fa-id-badge me-2"></i>
                 View Profile
             </a>
+            <a href="/profile/?tab=Favorites" class="list-group-item list-group-item-action"><i class="fa-regular fa-heart me-2"></i>Favorites</a>
+            <a href="/profile/?tab=Collections" class="list-group-item list-group-item-action"><i class="fa-regular fa-folder me-2"></i>Collections</a>
             <a href="{% url 'logout' %}" class="list-group-item list-group-item-action d-flex align-items-center">
                 <i class="fa-solid fa-right-from-bracket me-2"></i>
                 Logout

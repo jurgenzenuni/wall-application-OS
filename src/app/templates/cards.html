@@ -1,0 +1,13 @@
+<div class="tiles">
+{% for wall in walls %}
+<article style="--tone:{{ wall.color|default:'#273444' }}">
+<a href="{{ wall.link }}"><img loading="lazy" decoding="async" {% if wall.width %}width="{{ wall.width }}" height="{{ wall.height }}"{% endif %} src="{{ wall.thumb }}" alt="{{ wall.title }}"></a>
+<div class="tools">{% include "save.html" %}<a aria-label="Download original" href="{% url 'asset' wall.pk 'original' %}">↓</a>
+{% if wall.public %}<button data-share="{{ wall.link }}" aria-label="Share">↗</button>{% endif %}</div>
+<div class="caption"><a href="{{ wall.link }}">{{ wall.title|truncatechars:36 }}</a>
+<span>{% if not wall.public %}Private · {% endif %}{% if wall.ai %}AI · {% endif %}{% if wall.width %}{{ wall.width }} × {{ wall.height }}{% endif %}</span>
+{% if wall.owner %}<a href="{% url 'profile_other' wall.owner %}">@{{ wall.owner }}</a>{% endif %}</div>
+{% if group and group.owner == username %}<form class="remove" method="post">{% csrf_token %}<button name="remove" value="{{ wall.pk }}">Remove</button></form>{% endif %}
+</article>
+{% empty %}<p>No wallpapers here yet. <a href="/gallery/?sort=Latest">Browse latest</a></p>{% endfor %}
+</div>

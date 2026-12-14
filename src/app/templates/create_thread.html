@@ -36,7 +36,13 @@ Create Thread - Forums
                     <label for="category">Category</label>
                     <select id="category" name="category" required>
                         <option value="" disabled selected>Select a category</option>
-                        <option value="technical">Technical Support</option>
+                        <option value="showcase" >Showcase</option>
+<option value="requests" >Wallpaper requests</option>
+<option value="setups" >Desktop setups</option>
+<option value="ai" >AI creations</option>
+<option value="photo" >Photography</option>
+<option value="weekly" >Weekly challenge</option>
+<option value="technical">Technical Support</option>
                         <option value="order">Order Issues</option>
                         <option value="general">General Questions</option>
                         <option value="feedback">Feedback</option>
@@ -45,6 +51,7 @@ Create Thread - Forums
 
                 <div class="form-group">
                     <label for="content">Message</label>
+                    {% include 'post_tools.html' %}
                     <textarea id="content" name="content" placeholder="Describe your issue or question in detail..." required></textarea>
                 </div>
 

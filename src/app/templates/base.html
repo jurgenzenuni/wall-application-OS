@@ -47,6 +47,8 @@
     {% block extra_css %}
     <!-- Page-specific CSS loads here -->
     {% endblock %}
+<link rel="stylesheet" href="{% static 'scenary.css' %}">
+    <script defer src="{% static 'scenary.js' %}?v=2"></script>
 </head>
 
 <body>
@@ -108,12 +110,13 @@
                 </button>
                 <div class="auth-modal-body">
                     <h2 class="auth-modal-title">Create Account</h2>
-                    <p class="auth-modal-subtitle">Join Wallify today</p>
+                    <p class="auth-modal-subtitle">Join Scenary today</p>
                     
                     <div class="auth-modal-message" style="display: none;"></div>
                     
                     <form method="POST" action="{% url 'signup' %}" class="auth-modal-form">
                         {% csrf_token %}
+                        <div class="auth-form-group"><label>Favorite topics (optional)<input class="auth-form-input" name="interests" maxlength="160"  placeholder="Space, nature, anime"></label></div>
                         <div class="auth-form-row">
                             <div class="auth-form-group">
                                 <label for="reg-firstname" class="auth-form-label">First Name</label>
@@ -166,93 +169,6 @@
     {% block extra_js %}
     {% endblock extra_js %}
 
-    <!-- Login form handler -->
-    <script>
-        document.querySelector('#loginModal form').addEventListener('submit', function (e) {
-            e.preventDefault();
-            const messageEl = this.closest('.auth-modal-body').querySelector('.auth-modal-message');
-            
-            fetch(this.action, {
-                method: 'POST',
-                body: new FormData(this),
-                headers: {
-                    'X-CSRFToken': this.querySelector('[name=csrfmiddlewaretoken]').value
-                }
-            })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        // Close the modal
-                        const loginModal = bootstrap.Modal.getInstance(document.getElementById('loginModal'));
-                        loginModal.hide();
-                        // Remove show_login param and refresh
-                        const url = new URL(window.location.href);
-                        url.searchParams.delete('show_login');
-                        window.location.href = url.pathname;
-                    } else {
-                        messageEl.textContent = data.message;
-                        messageEl.style.display = 'block';
-                    }
-                });
-        });
-
-        document.querySelector('#registerModal form').addEventListener('submit', function (e) {
-            e.preventDefault();
-            const messageEl = this.closest('.auth-modal-body').querySelector('.auth-modal-message');
-            
-            fetch(this.action, {
-                method: 'POST',
-                body: new FormData(this),
-                headers: {
-                    'X-CSRFToken': this.querySelector('[name=csrfmiddlewaretoken]').value,
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
-            })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        // Close the modal
-                        const registerModal = bootstrap.Modal.getInstance(document.getElementById('registerModal'));
-                        registerModal.hide();
-                        // Reset the form
-                        this.reset();
-                        // Refresh the page (without any params)
-                        window.location.href = window.location.pathname;
-                    } else {
-                        messageEl.textContent = data.message || 'Registration failed. Please try again.';
-                        messageEl.style.display = 'block';
-                    }
-                });
-        });
-    </script>
-
-    <!-- Removed scroll-based navbar background toggling to keep glass style consistent -->
-
-    <script>
-        // Apply stored theme only on homepage
-        document.addEventListener('DOMContentLoaded', function () {
-            const onHome = window.location.pathname === '/';
-            if (!onHome) return;
-            const stored = localStorage.getItem('theme');
-            if (stored === 'dark') {
-                document.body.classList.add('dark-mode');
-            }
-        });
-    </script>
-
-    <script>
-        // Add this near your other JavaScript
-        document.addEventListener('DOMContentLoaded', function () {
-            // Check for show_login parameter in URL
-            const urlParams = new URLSearchParams(window.location.search);
-            if (urlParams.get('show_login')) {
-                // Show the login modal
-                const loginModal = new bootstrap.Modal(document.getElementById('loginModal'));
-                loginModal.show();
-            }
-        });
-    </script>
-
+    <script src="{% static 'account-modals.js' %}"></script>
 </body>
-
 </html>

@@ -3,7 +3,7 @@
 {% load static %}
 
 {% block head_title %}
-Forums - Wallify
+Forums - Scenary
 {% endblock head_title %}
 
 {% block extra_css %}
@@ -41,11 +41,18 @@ Forums - Wallify
                         </div>
                         <select name="category" class="filter-select">
                             <option value="">All Categories</option>
-                            <option value="technical" {% if category == "technical" %}selected{% endif %}>Technical Support</option>
+                            <option value="showcase" {% if category == 'showcase' %}selected{% endif %}>Showcase</option>
+<option value="requests" {% if category == 'requests' %}selected{% endif %}>Wallpaper requests</option>
+<option value="setups" {% if category == 'setups' %}selected{% endif %}>Desktop setups</option>
+<option value="ai" {% if category == 'ai' %}selected{% endif %}>AI creations</option>
+<option value="photo" {% if category == 'photo' %}selected{% endif %}>Photography</option>
+<option value="weekly" {% if category == 'weekly' %}selected{% endif %}>Weekly challenge</option>
+<option value="technical" {% if category == "technical" %}selected{% endif %}>Technical Support</option>
                             <option value="order" {% if category == "order" %}selected{% endif %}>Order Issues</option>
                             <option value="general" {% if category == "general" %}selected{% endif %}>General Questions</option>
                             <option value="feedback" {% if category == "feedback" %}selected{% endif %}>Feedback</option>
                         </select>
+                        <select name="order" aria-label="Sort threads" class="filter-select"><option value="">Newest threads</option><option value="active" {% if request.GET.order == 'active' %}selected{% endif %}>Latest activity</option></select>
                         <button type="submit" class="filter-btn">Apply Filters</button>
                     </form>
                 </div>
@@ -67,7 +74,7 @@ Forums - Wallify
                 <article class="thread-card">
                     <div class="thread-header">
                         <a href="{% url 'thread_detail' thread.id %}" class="thread-title-link">
-                            {{ thread.title }}
+                            {% if thread.pinned %}📌 {% endif %}{{ thread.title }}
                         </a>
                         <div class="thread-actions">
                             <span class="status-badge status-{{ thread.status }}">{{ thread.status }}</span>
@@ -88,7 +95,7 @@ Forums - Wallify
                         <span class="thread-meta-item">
                             <i class="fas fa-clock"></i> {{ thread.created_at|timesince }} ago
                         </span>
-                        <span class="category-tag">{{ thread.category }}</span>
+                        <span class="category-tag">{{ thread.get_category_display }}</span>
                     </div>
                     <div class="thread-stats">
                         <span class="thread-stat">
@@ -110,19 +117,19 @@ Forums - Wallify
                 {% if threads.has_other_pages %}
                 <nav class="forums-pagination">
                     {% if threads.has_previous %}
-                    <a href="?page={{ threads.previous_page_number }}" class="page-btn">
+                    <a href="?q={{ query|urlencode }}&category={{ category|urlencode }}&order={{ request.GET.order|urlencode }}&page={{ threads.previous_page_number }}" class="page-btn">
                         <i class="fas fa-chevron-left"></i>
                     </a>
                     {% endif %}
 
                     {% for num in threads.paginator.page_range %}
-                    <a href="?page={{ num }}" class="page-btn {% if threads.number == num %}active{% endif %}">
+                    <a href="?q={{ query|urlencode }}&category={{ category|urlencode }}&order={{ request.GET.order|urlencode }}&page={{ num }}" class="page-btn {% if threads.number == num %}active{% endif %}">
                         {{ num }}
                     </a>
                     {% endfor %}
 
                     {% if threads.has_next %}
-                    <a href="?page={{ threads.next_page_number }}" class="page-btn">
+                    <a href="?q={{ query|urlencode }}&category={{ category|urlencode }}&order={{ request.GET.order|urlencode }}&page={{ threads.next_page_number }}" class="page-btn">
                         <i class="fas fa-chevron-right"></i>
                     </a>
                     {% endif %}

@@ -1,0 +1,2 @@
+{% include 'cards.html' with walls=page %}
+{% if page.has_next %}<a class="more primary" href="?{{ params }}&page={{ page.next_page_number }}">Load more ↓</a>{% endif %}

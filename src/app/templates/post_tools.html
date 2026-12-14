@@ -1,0 +1,6 @@
+{% if attachments %}<select name="image" class="filter-select" aria-label="Attach wallpaper">
+<option value="">Attach a public wallpaper</option>
+{% for image in attachments %}<option value="{{ image.pk }}">{{ image.title }}</option>{% endfor %}
+</select>{% endif %}
+<details ontoggle="this.querySelector('p').textContent=this.closest('form').querySelector('textarea').value"><summary>Preview message</summary>
+<p style="white-space:pre-wrap"></p></details>

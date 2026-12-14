@@ -1,0 +1,9 @@
+<form class="finder" action="{% url 'gallery' %}">
+<label><i class="fa-solid fa-magnifying-glass"></i><input type="search" name="q" value="{{ query }}" aria-label="Search wallpapers" placeholder="Search wallpapers or creators…" maxlength="150"></label>
+<button class="primary" name="submitted" value="search">Search</button>
+{% if filters %}<div class="rowx">
+{% for key,values,selected in filters %}<select name="{{ key }}" aria-label="{{ key }}" onchange="this.form.submit()">
+<option value="">{{ key|title }}{% if key == 'sort' %} · Trending{% endif %}</option>
+{% for item in values %}<option {% if selected == item %}selected{% endif %}>{{ item }}</option>{% endfor %}
+</select>{% endfor %}<a href="/gallery/">Reset</a></div>{% endif %}
+</form>
