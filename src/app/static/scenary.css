@@ -33,13 +33,24 @@ main.sc{min-height:100vh}
 .sc .finder input{width:100%;border:none;background:transparent}
 .sc .vista .finder :is(label,input){color:#21343c;background:white}
 .sc .finder .rowx{width:100%;margin:6px 0}
-/* Place cards in source order and reserve their space before images arrive. */
+/* Use regular rows on Home and as a fallback while the gallery initializes. */
+html:has(.sc .tiles) {scrollbar-gutter: stable}
 .sc .tiles {
+  --row-unit: 4px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
 }
 .sc .tiles > p {grid-column: 1 / -1}
+.sc .tiles.staggered {
+  grid-auto-rows: var(--row-unit);
+  row-gap: 0;
+}
+.sc .tiles.staggered article {
+  aspect-ratio: auto;
+  grid-row: span var(--rows);
+  margin-bottom: var(--gutter);
+}
 .sc .tiles article {
   position: relative;
   min-width: 0;

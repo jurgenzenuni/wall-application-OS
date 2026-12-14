@@ -7,6 +7,40 @@
     }
   }
   document.querySelectorAll('.tiles img').forEach(prepare);
+  // Reserve the full height before loading. Older imports lack dimensions,
+  // so assign them a stable mix of landscape, square and portrait frames.
+  const fallbackHeights = [0.72, 1.28, 0.84, 0.64, 1.12, 0.78, 1.42, 0.68, 0.92, 1.18, 0.62];
+  function sizeCards(grid, cards) {
+    const style = getComputedStyle(grid);
+    const width = parseFloat(style.gridTemplateColumns);
+    const gap = parseFloat(style.columnGap);
+    const unit = parseFloat(style.getPropertyValue('--row-unit'));
+    if (!width || !unit) return;
+    grid.style.setProperty('--gutter', gap + 'px');
+    for (const card of cards) {
+      const image = card.querySelector('img');
+      const w = Number(image.getAttribute('width'));
+      const h = Number(image.getAttribute('height'));
+      const ratio = w && h ? Math.min(1.65, Math.max(0.52, h / w))
+                           : fallbackHeights[Number(card.dataset.wall) % fallbackHeights.length];
+      card.style.setProperty('--rows', Math.ceil((width * ratio + gap) / unit));
+    }
+  }
+
+  document.querySelectorAll('.tiles').forEach(grid => {
+    if (!grid.querySelector('article') || grid.closest('.home, .portrait-grid, .square-grid, .wide-grid')) return;
+    let previousWidth;
+    const resize = () => {
+      if (grid.clientWidth === previousWidth) return;
+      previousWidth = grid.clientWidth;
+      sizeCards(grid, grid.children);
+    };
+    resize();
+    grid.classList.add('staggered');
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(grid);
+    else window.addEventListener('resize', resize);
+  });
+
   document.addEventListener('submit', async event => {
     const form = event.target;
     if (!form.matches('form.save')) return;
@@ -73,6 +107,7 @@
           prepare(card.querySelector('img'));
           batch.append(card);
         }
+        if (tiles.classList.contains('staggered')) sizeCards(tiles, batch.children);
         tiles.append(batch);
         const link = next.querySelector('.more');
         if (!link) return more.remove();
