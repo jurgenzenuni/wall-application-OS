@@ -1,16 +1,30 @@
 # Scenary
 
-I built this app was originally for a client and maintain it here as a local fork. I recently updated the UI to modernize the look and improve mobile behavior. Original Version can be viewed here https://github.com/liamCarra/wall-application-OS
+Scenary is a Django wallpaper app for discovering, creating, and sharing backgrounds. Preview a wallpaper on your device, adjust the crop, and download it at the size you need.
+
+I originally built this app for a client and now maintain this fork of the [original project](https://github.com/liamCarra/wall-application-OS).
+
+[![Scenary homepage with a mountain lake background, category carousel, and trending wallpapers](src/app/static/images/ui/homeui.png)](src/app/static/images/ui/homeui.png)
+
+## Screenshots
+
+Select any screenshot to view it at full size. The profile and Studio screenshots use a sample account.
+
+| Editor’s Picks | Explore |
+| --- | --- |
+| [![Featured wallpapers and the Studio banner](src/app/static/images/ui/homeui2.png)](src/app/static/images/ui/homeui2.png) | [![Landscape search results with filters and a masonry grid](src/app/static/images/ui/galleryui.png)](src/app/static/images/ui/galleryui.png) |
+| **Profile** | **Scenary Studio** |
+| [![Sample profile with a custom cover, uploads, favorites, and collections](src/app/static/images/ui/profui.png)](src/app/static/images/ui/profui.png) | [![AI wallpaper prompt, aspect ratio controls, and example artwork](src/app/static/images/ui/aiui.png)](src/app/static/images/ui/aiui.png) |
 
 ## Features
 
-- User accounts with basic profile customisation
-- Image uploads and gallery browsing
-- Favorites / save images
-- Simple forums / threads (support)
-- AI image generation interface (generates wallpapers in different aspect ratios)
-- Responsive UI with dark mode support
-- Image download and sharing actions
+- Search by keyword or creator and filter by resolution, orientation, color, and source.
+- Upload wallpapers privately or publish them to the community.
+- Customize your profile, follow creators, and organize favorites into collections.
+- Generate AI wallpapers in Studio with style presets and multiple aspect ratios.
+- Preview, crop, download, and share wallpapers.
+- Join forum discussions, request wallpapers, and share your creations.
+- Browse on desktop or mobile in light or dark mode.
 
 ## Bulk image import
 
@@ -38,27 +52,3 @@ S3 `images/` folder, and stores each image key and its keywords in Postgres.
 The local `image_import/` folder is git-ignored. Only files listed in the CSV
 are imported. `image_import/import_results.csv` records the import state, so a
 rerun skips completed files and retries failed or interrupted ones.
-
-## Screenshots
-
-Below are a few screenshots of the app UI (stored in `src/app/static/images/ui/`). Click any image to view it full-size on GitHub.
-
-- Home (hero):
-
-	![Home UI](src/app/static/images/ui/homeui.png)
-
-- More Home:
-
-	![Home UI 2](src/app/static/images/ui/homeui2.png)
-
-- Gallery:
-
-	![Gallery UI](src/app/static/images/ui/galleryui.png)
-
-- Profile:
-
-	![Profile UI](src/app/static/images/ui/profui.png)
-
-- AI Generator:
-
-	![AI UI](src/app/static/images/ui/aiui.png)
