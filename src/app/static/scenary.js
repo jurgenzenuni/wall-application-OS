@@ -52,9 +52,14 @@
       if (response.redirected) return location.assign(response.url);
       if (!response.ok) throw Error();
       const {saved} = await response.json();
-      button.textContent = saved ? '♥' : '♡';
-      button.setAttribute('aria-pressed', saved);
-      button.title = saved ? 'Remove from Favorites' : 'Add to Favorites';
+      for (const another of document.querySelectorAll('form.save')) {
+        if (another.getAttribute('action') !== form.getAttribute('action')) continue;
+        const heart = another.querySelector('button');
+        heart.textContent = saved ? '♥' : '♡';
+        heart.setAttribute('aria-pressed', saved);
+        heart.title = saved ? 'Remove from Favorites' : 'Add to Favorites';
+        heart.classList.toggle('popped', saved);
+      }
       const counter = form.closest('aside')?.querySelector('#favorite-count');
       if (counter) {
         const count = Math.max(0, parseInt(counter.textContent, 10) + (saved ? 1 : -1));
@@ -67,16 +72,31 @@
     } catch { alert('Unable to update favorites. Please try again.'); }
     finally { button.disabled = false; }
   });
+  let noticeTimer;
+  function downloadNotice() {
+    let notice = $('.download-notice');
+    if (!notice) {
+      notice = document.createElement('div');
+      notice.className = 'download-notice';
+      notice.setAttribute('role', 'status');
+      document.body.append(notice);
+    }
+    notice.textContent = 'Preparing your download…';
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => notice.remove(), 3000);
+  }
+  document.querySelector('#crop')?.addEventListener('submit', downloadNotice);
   document.addEventListener('click', async event => {
+    if (event.target.closest('[data-download], .tools a[download], .tools a[aria-label="Download original"]')) downloadNotice();
     const button = event.target.closest('[data-share]');
     if (!button) return;
     const url = new URL(button.dataset.share, location.origin).href;
     try {
       if (navigator.share) return await navigator.share({url});
       await navigator.clipboard.writeText(url);
-      const old = button.textContent;
+      const old = [...button.childNodes];
       button.textContent = '✓';
-      setTimeout(() => button.textContent = old, 1700);
+      setTimeout(() => button.replaceChildren(...old), 1700);
     } catch (error) {
       if (error.name !== 'AbortError') prompt('Copy wallpaper link', url);
     }

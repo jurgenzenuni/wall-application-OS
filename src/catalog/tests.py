@@ -238,3 +238,34 @@ class CatalogTests(TransactionTestCase):
         detail = self.client.get(self.wall.link)
         self.assertContains(detail, '<details class="wallpaper-info">')
         self.assertContains(detail, 'href="/gallery/?q=deep%20blue"')
+
+    def test_homepage_features_only_public_wallpapers(self):
+        from .discovery import home_data
+
+        for index in range(30):
+            Wallpaper.objects.create(key=f"feature-{index}", title="Forest",
+                                     tags="nature, forest", owner="author", public=True)
+        data = home_data("kai")
+        groups = [data[name] for name in ("popular", "editors", "community", "arrivals")]
+        self.assertEqual([len(group) for group in groups], [4, 5, 4, 8])
+        ids = [wall.pk for group in groups for wall in group]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertNotIn(self.wall.pk, ids)
+        self.assertTrue(all(w.public for w in data["slides"]))
+        self.assertContains(self.client.get("/"), "discover.js")
+
+    def test_editor_actions(self):
+        from django.contrib import admin
+        from django.test import RequestFactory
+        from .discovery import home_data
+
+        wall = Wallpaper.objects.create(key="pick.jpg", owner="author", title="Seaside")
+        request = RequestFactory().get("/admin/")
+        editor = admin.site._registry[Wallpaper]
+        with patch.object(editor, "message_user"):
+            queryset = editor.get_queryset(request)
+            self.assertFalse(queryset.filter(pk=self.wall.pk).exists())
+            editor.feature(request, queryset)
+            self.assertEqual(home_data(None)["editors"], [wall])
+            editor.unfeature(request, queryset)
+            self.assertFalse(editor.get_queryset(request).get(pk=wall.pk).picked)

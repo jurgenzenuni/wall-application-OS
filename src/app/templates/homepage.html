@@ -1,20 +1,110 @@
 {% extends 'base.html' %}{% load static %}
 {% block head_title %}Scenary · Discover wallpapers{% endblock %}
+{% block home_assets %}
+<link rel="stylesheet" href="{% static 'discover.css' %}">
+<script defer src="{% static 'discover.js' %}"></script>
+{% endblock %}
 {% block content %}
-<main class="sc home">
-<section class="vista">
-<img src="{% if daily %}{{ daily.preview }}{% else %}{% static 'images/bgnew3.jpg' %}{% endif %}" alt="" fetchpriority="high">
-<div><small>SCENARY &nbsp; / &nbsp; DAILY SELECTION</small>
-<h1>Find your next wallpaper.</h1>
-{% include "search.html" %}
-<div class="rowx">{% for topic in topics %}<a href="/gallery/?q={{ topic }}">{{ topic }}</a>{% endfor %}</div></div>
-{% if daily %}<a class="credit" href="{{ daily.link }}">View wallpaper ↗</a>{% endif %}
-</section>
-<div class="wrap">
-<header><h2>Trending now</h2><a href="/gallery/">Explore all ↗</a></header>
-{% include "cards.html" with walls=popular %}
-<header><h2>{% if personalized %}Inspired by your favorites{% else %}New arrivals{% endif %}</h2><a href="/gallery/?sort=Latest">Latest ↗</a></header>
-{% include "cards.html" with walls=picks %}
-<header class="panel"><h2>Imagine your own scene.</h2><a class="primary" href="/generate_image/">Open Studio ↗</a></header>
-<footer class="rowx"><strong>Scenary</strong><a href="/about/">About</a><a href="/premium/">Premium</a><a href="/support/">Community</a></footer>
-</div></main>{% endblock %}
+<main class="sc home" id="top">
+  <section class="vista" aria-label="Featured wallpapers" aria-roledescription="carousel">
+    {% for wall in slides %}
+    <img class="scene{% if forloop.first %} current{% endif %}" alt=""
+         {% if forloop.first %}src="{{ wall.preview }}" fetchpriority="high"{% else %}data-src="{{ wall.preview }}"{% endif %}>
+    {% empty %}<img src="{% static 'images/bgnew3.jpg' %}" alt="">{% endfor %}
+    <div class="hero-copy">
+      <h1>Find your next wallpaper.</h1>
+      {% include "search.html" %}
+      <div class="rowx">{% for name,term,cover in categories|slice:":6" %}
+        <a href="{% url 'gallery' %}?q={{ term|urlencode }}">{{ name }}</a>
+      {% endfor %}</div>
+    </div>
+    <footer class="hero-bar">
+      {% if slides|length > 1 %}
+      <div class="cycle">
+        <button type="button" aria-label="Previous wallpaper" data-step="-1"><i class="fa-solid fa-chevron-left"></i></button>
+        <button type="button" aria-label="Next wallpaper" data-step="1"><i class="fa-solid fa-chevron-right"></i></button>
+        <button type="button" id="play" aria-label="Pause slideshow"><i class="fa-solid fa-pause"></i></button>
+      </div>
+      <div class="steps">{% for wall in slides %}<button type="button" aria-label="Show wallpaper {{ forloop.counter }}" aria-pressed="{{ forloop.first|yesno:'true,false' }}"></button>{% endfor %}</div>
+      {% endif %}
+      {% for wall in slides %}
+      <div class="scene-tools" {% if not forloop.first %}hidden{% endif %}>
+        <a href="{{ wall.link }}" class="scene-open" aria-label="View wallpaper"><span>View wallpaper</span> ↗</a>
+        {% include 'save.html' %}
+        <a href="{% url 'asset' wall.pk 'original' %}" data-download aria-label="Download original" title="Download"><i class="fa-solid fa-arrow-down"></i></a>
+        <button data-share="{{ wall.link }}" aria-label="Share" title="Share"><i class="fa-solid fa-share-nodes"></i></button>
+      </div>
+      {% endfor %}
+    </footer>
+  </section>
+  <div class="wrap">
+    {% if categories %}
+    <section id="categories">
+      <header><h2>Explore categories</h2>
+        <div class="category-arrows">
+          <button aria-label="Previous categories" data-scroll="-1"><i class="fa-solid fa-arrow-left"></i></button>
+          <button aria-label="Next categories" data-scroll="1"><i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+      </header>
+      <div class="category-strip">
+        {% for name,term,cover in categories %}
+        <a href="{% url 'gallery' %}?q={{ term|urlencode }}" data-term="{{ term }}">
+          <img src="{{ cover.thumb }}" loading="lazy" alt=""><span>{{ name }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+    <section id="trending">
+      <header><h2><i class="fa-solid fa-fire"></i>Trending now</h2><a href="{% url 'gallery' %}">Explore all ↗</a></header>
+      {% include 'cards.html' with walls=popular %}
+    </section>
+    {% if editors %}
+    <section class="editors" id="editors">
+      <header><h2><i class="fa-solid fa-star"></i>Editor’s Picks</h2></header>
+      {% include 'cards.html' with walls=editors %}
+    </section>
+    {% endif %}
+    {% if picks %}
+    <section>
+      <header><h2><i class="fa-solid fa-heart"></i>Inspired by your favorites</h2><a href="/profile/?tab=Favorites">Favorites ↗</a></header>
+      {% include 'cards.html' with walls=picks %}
+    </section>
+    {% endif %}
+    <section class="studio-banner">
+      <img src="{% static 'images/ai3.jpg' %}" alt="" loading="lazy">
+      <small><i class="fa-solid fa-wand-magic-sparkles"></i> SCENARY STUDIO</small>
+      <h2>Imagine it. Create it.</h2>
+      <a class="primary" href="{% url 'generate_image' %}">Try Studio <i class="fa-solid fa-arrow-right"></i></a>
+      <a class="ai-link" href="/gallery/?source=AI">AI creations ↗</a>
+    </section>
+    {% if arrivals %}
+    <section id="latest">
+      <header><h2><i class="fa-solid fa-bolt"></i>New arrivals</h2><a href="/gallery/?sort=Latest">View all ↗</a></header>
+      {% include 'cards.html' with walls=arrivals %}
+    </section>
+    {% endif %}
+    {% if community %}
+    <section id="creations">
+      <header><h2><i class="fa-solid fa-layer-group"></i>Community creations</h2><a href="/support/?category=showcase">Showcase ↗</a></header>
+      {% include 'cards.html' with walls=community %}
+    </section>
+    {% endif %}
+    <footer class="site-foot">
+      <div><strong>Scenary</strong><p>Your screen, your world.</p></div>
+      <div><b>Discover</b><a href="/gallery/">Explore</a><a href="#trending">Trending</a>{% if categories %}<a href="#categories">Categories</a>{% endif %}<a href="/generate_image/">AI Studio</a></div>
+      <div><b>Community</b><a href="/support/">Forums</a><a href="/support/?category=showcase">Showcase</a><a href="/support/?category=requests">Requests</a><a href="{% if username %}/profile/#upload{% else %}/signin/{% endif %}">Upload</a></div>
+      <div><b>Scenary</b><a href="/about/">About</a><a href="/premium/">Premium</a><a href="/support/?category=technical">Contact support</a><button class="privacy-link" type="button" id="show-privacy">Privacy</button></div>
+      <div class="foot-base">© {% now "Y" %} Scenary <button class="theme-toggle"><i class="fa-regular fa-moon"></i> Theme</button></div>
+    </footer>
+  </div>
+  <dialog class="panel" id="privacy-info">
+    <form method="dialog"><button class="float-end">Close</button></form>
+    <h2>Privacy on Scenary</h2>
+    <p>Anyone can view and download public wallpapers. Private uploads and Studio drafts are visible only to you in the app. Publishing a wallpaper makes it public permanently.</p>
+    <p>Profiles show your bio, website, public uploads and public collections. Favorites, recent views and download history stay in your own account.</p>
+    <p>Search terms can appear in popular searches. Studio sends prompts to Replicate for image generation.</p>
+  </dialog>
+  <a class="to-top" href="#top" aria-label="Back to top" hidden><i class="fa-solid fa-arrow-up"></i></a>
+</main>
+{% endblock %}

@@ -1,5 +1,5 @@
 :root{--ink:#15242b;--muted:#526572;--surface:#f3f6f7;--paper:#fff;--edge:#15242b21;--teal:#106b75;--accent:#70dfd7}
-.dark-mode{--ink:#f0f6f7;--muted:#a7b5bd;--surface:#151b21;--paper:#090d11;--edge:#ffffff24;--teal:#70dfd7}
+.dark-mode{--ink:#f5f7fa;--muted:#a2adbc;--surface:#11151b;--paper:#080a0d;--edge:#ffffff1c;--teal:#70dfd7}
 .sc{color:var(--ink);background:var(--paper);font:500 16px/1.45 "Source Sans 3",system-ui,sans-serif;overflow-wrap:anywhere}
 main.sc{min-height:100vh}
 .sc .wrap{width:min(92%,1480px);margin:auto;padding:48px 0 125px}
@@ -156,3 +156,20 @@ html:has(.sc .tiles) {scrollbar-gutter: stable}
   .ai-container .ai-showcase {margin:0}
 }
 @media(max-width:620px){.home .tiles{grid-template-columns:minmax(0,1fr)}}
+
+body.dark-mode {background:var(--paper)}
+body, .sc, .sc .panel {transition: background-color .22s, color .22s}
+.glass-nav.navbar {padding: 4px 0; min-height: 68px}
+.glass-nav .navbar-brand {height: 58px}
+.glass-nav .nav-link.active::after {background: #70dfd7 !important}
+.glass-nav .nav-upload {display:inline-flex; align-items:center; gap:7px; padding:9px 17px; background:#70dfd7; color:#072d32; border-radius:12px; text-decoration:none; font-weight:700}
+.glass-nav .user-button .dropdown-menu {background:var(--surface); border:1px solid var(--edge); border-radius:16px; padding:8px; box-shadow:0 14px 48px #0003}
+.glass-nav .dropdown-menu .dropdown-item {color:var(--ink); border-radius:9px; padding:9px 18px}
+.glass-nav .dropdown-menu .dropdown-item:hover {background:var(--paper);color:var(--teal)}
+@keyframes heart-pop {50% {transform:scale(1.22)}}
+@keyframes tile-in {from {opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:no-preference){
+  .sc .save .popped {animation:heart-pop .32s ease}
+  .sc .tiles article {animation:tile-in .36s ease-out}
+}
+.download-notice {position:fixed; bottom:92px; left:50%; transform:translateX(-50%); z-index:1040; background:#132328; color:#fff; padding:12px 22px; border-radius:24px; box-shadow:0 6px 18px #0003; white-space:nowrap}

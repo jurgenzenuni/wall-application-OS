@@ -55,7 +55,16 @@
                         href="{% url 'support' %}">Community</a>
                 </li>
             </ul>
-            {% if not username %}
+            {% if request.path == '/' %}
+            <form class="nav-finder" action="{% url 'gallery' %}" hidden>
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" name="q" maxlength="255" placeholder="Search wallpapers" aria-label="Search wallpapers">
+                <input type="hidden" name="submitted" value="search">
+            </form>
+            {% endif %}
+            {% if username %}
+            <a class="nav-upload" href="{% url 'profile' %}#upload"><i class="fa-solid fa-plus"></i> Upload</a>
+            {% else %}
             <div class="auth-buttons">
                 <button class="btn btn-outline-auth me-2" data-bs-toggle="modal"
                     data-bs-target="#loginModal">Login</button>

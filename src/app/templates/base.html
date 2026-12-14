@@ -47,8 +47,9 @@
     {% block extra_css %}
     <!-- Page-specific CSS loads here -->
     {% endblock %}
-<link rel="stylesheet" href="{% static 'scenary.css' %}?v=3">
-    <script defer src="{% static 'scenary.js' %}?v=4"></script>
+    <link rel="stylesheet" href="{% static 'scenary.css' %}?v=4">
+    {% block home_assets %}{% endblock %}
+    <script defer src="{% static 'scenary.js' %}?v=5"></script>
 </head>
 
 <body>
@@ -56,7 +57,7 @@
         // Pre-apply dark mode on all pages before navbar renders to avoid flash
         (function () {
             try {
-                if (localStorage.getItem('theme') === 'dark') {
+                if (localStorage.getItem('theme') !== 'light') {
                     document.body.classList.add('dark-mode');
                 }
             } catch (e) { }
