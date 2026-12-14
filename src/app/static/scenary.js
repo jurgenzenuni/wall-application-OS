@@ -1,14 +1,12 @@
 (() => {
   const $ = selector => document.querySelector(selector);
-  function prepare(root) {
-    root.querySelectorAll('.tiles img').forEach(img => {
-      if (!img.complete) {
-        img.classList.add('waiting');
-        img.onload = img.onerror = () => img.classList.remove('waiting');
-      }
-    });
+  function prepare(img) {
+    if (!img.complete) {
+      img.classList.add('waiting');
+      img.onload = img.onerror = () => img.classList.remove('waiting');
+    }
   }
-  prepare(document);
+  document.querySelectorAll('.tiles img').forEach(prepare);
   document.addEventListener('submit', async event => {
     const form = event.target;
     if (!form.matches('form.save')) return;
@@ -50,25 +48,50 @@
     }
   });
   const more = $('.more');
-  if (more && window.IntersectionObserver) {
-    const observer = new IntersectionObserver(async ([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.unobserve(more);
+  const tiles = $('.tiles');
+  if (more && tiles) {
+    const seen = new Set(Array.from(tiles.children, card => card.dataset.wall));
+    const observer = window.IntersectionObserver && new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) loadMore();
+    }, {rootMargin: '0px 0px 600px'});
+
+    async function loadMore() {
+      if (more.hasAttribute('aria-busy')) return;
+      observer?.unobserve(more);
+      more.setAttribute('aria-busy', 'true');
+      more.textContent = 'Loading…';
       try {
         const response = await fetch(more.href);
-        if (!response.ok) return;
+        if (!response.ok || response.redirected) throw new Error('Page unavailable');
         const next = new DOMParser().parseFromString(await response.text(), 'text/html');
         const cards = next.querySelector('.tiles');
-        if (!cards) return;
-        prepare(next);
-        $('.tiles').append(...cards.children);
+        if (!cards) throw new Error('Missing wallpaper grid');
+        const batch = document.createDocumentFragment();
+        for (const card of cards.querySelectorAll('article[data-wall]')) {
+          if (seen.has(card.dataset.wall)) continue;
+          seen.add(card.dataset.wall);
+          prepare(card.querySelector('img'));
+          batch.append(card);
+        }
+        tiles.append(batch);
         const link = next.querySelector('.more');
         if (!link) return more.remove();
         more.href = link.getAttribute('href');
-        observer.observe(more);
-      } catch { /* The ordinary page link remains available. */ }
-    }, {rootMargin:'450px'});
-    observer.observe(more);
+        more.textContent = 'Load more ↓';
+        observer?.observe(more);
+      } catch {
+        more.textContent = 'Retry loading wallpapers';
+      } finally {
+        more.removeAttribute('aria-busy');
+      }
+    }
+
+    more.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      loadMore();
+    });
+    observer?.observe(more);
   }
   const crop = $('#crop');
   if (crop) {

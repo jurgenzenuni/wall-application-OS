@@ -33,14 +33,36 @@ main.sc{min-height:100vh}
 .sc .finder input{width:100%;border:none;background:transparent}
 .sc .vista .finder :is(label,input){color:#21343c;background:white}
 .sc .finder .rowx{width:100%;margin:6px 0}
-.sc .tiles{columns:4;column-gap:18px}
-.sc article{position:relative;overflow:hidden;break-inside:avoid;isolation:isolate;background:var(--tone);border-radius:17px;margin-bottom:18px}
-.sc article img{display:block;width:100%;height:auto;min-height:185px;object-fit:cover;transition:transform .45s,opacity .35s}
-.sc article img.waiting{opacity:.15}
-.sc article:hover img{transform:scale(1.04)}
-.sc .caption{position:absolute;inset:auto 0 0;padding:55px 16px 16px;background:linear-gradient(transparent,#020b13dc);display:grid;color:#fff;font-size:14px;pointer-events:none}
-.sc .caption a{color:white;pointer-events:auto;width:fit-content}
-.sc .caption a:first-child{font-size:17px}
+/* Place cards in source order and reserve their space before images arrive. */
+.sc .tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.sc .tiles > p {grid-column: 1 / -1}
+.sc .tiles article {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: var(--tile-ratio, 16 / 10);
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--tone);
+  border-radius: 17px;
+}
+.sc.portrait-grid {--tile-ratio: 9 / 16}
+.sc.square-grid {--tile-ratio: 1}
+.sc.wide-grid {--tile-ratio: 21 / 9}
+.sc .tile-link {position: absolute; inset: 0}
+.sc .tile-link:focus-visible {outline: 3px solid var(--accent); outline-offset: -4px}
+.sc .tile-link img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .45s, opacity .35s;
+}
+.sc .tile-link img.waiting {opacity: .15}
+.sc .wallpaper-info h2 {margin-top: 16px}
 .sc .tools{position:absolute;top:10px;right:10px;gap:6px}
 .sc .tools :is(a,button),.sc .remove button{display:grid;place-items:center;background:#071720aa;color:#fff;backdrop-filter:blur(10px);font-size:22px;border:none;width:42px;height:42px;min-height:42px;padding:0;border-radius:50%}
 .sc .remove{position:absolute;top:10px;left:8px}
@@ -73,12 +95,16 @@ main.sc{min-height:100vh}
 .sc .tabs{margin-bottom:26px}
 .sc footer{padding-top:24px}
 @media(min-width:1000px) and (hover:hover){
-.sc article .tools,.sc article .caption{opacity:0;transition:opacity .25s}
-.sc article:is(:hover,:focus-within) :is(.tools,.caption){opacity:1}
+.sc article:hover .tile-link img{transform:scale(1.04)}
+.sc article .tools{opacity:0;transition:opacity .25s}
+.sc article:is(:hover,:focus-within) .tools{opacity:1}
 }
-@media(max-width:1100px){.sc .tiles{columns:3}}
+@media(max-width:1100px){
+.sc .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.home .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+}
 @media(max-width:800px){
-.sc .tiles{columns:2;column-gap:10px}
+.sc .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .sc .split{display:block}
 .sc .stage{position:relative;top:0;min-height:0;margin-bottom:14px}
 .sc .finder select{flex:1 1 42%;min-width:0}
@@ -87,7 +113,7 @@ main.sc{min-height:100vh}
 .sc .rowx a{padding:9px 12px}
 }
 @media(max-width:550px){
-.sc .tiles{columns:1}
+.sc .tiles{grid-template-columns:minmax(0,1fr)}
 .sc .vista h1{max-width:12ch;margin:auto}
 .sc .finder label{padding-left:9px}
 .sc .finder input{padding:8px}
@@ -118,34 +144,4 @@ main.sc{min-height:100vh}
   .ai-container .prompt-form {order:-1;padding:28px;border-radius:20px;background:var(--surface)}
   .ai-container .ai-showcase {margin:0}
 }
-
-/* Reserve the same frame for every home card, including before lazy loads. */
-.home .tiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-}
-.home .tiles article {
-  aspect-ratio: 16 / 10;
-  min-width: 0;
-  margin: 0;
-}
-.home .tiles article > a:first-child {
-  display: block;
-  height: 100%;
-}
-.home .tiles article img {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: cover;
-  object-position: center;
-}
-.home .tiles > p { grid-column: 1 / -1; }
-.home .caption a { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 1100px) {
-  .home .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-}
-@media (max-width: 620px) {
-  .home .tiles { grid-template-columns: minmax(0, 1fr); }
-}
+@media(max-width:620px){.home .tiles{grid-template-columns:minmax(0,1fr)}}

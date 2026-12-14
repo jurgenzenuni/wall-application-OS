@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block head_title %}Explore wallpapers · Scenary{% endblock %}
-{% block content %}<main class="sc"><div class="wrap">
+{% block content %}<main class="sc{% if request.GET.shape == 'Mobile' %} portrait-grid{% elif request.GET.shape == 'Square' %} square-grid{% elif request.GET.shape == 'Ultrawide' %} wide-grid{% endif %}"><div class="wrap">
 <small>DISCOVER</small><h1>Explore wallpapers</h1>
 {% include 'search.html' %}
 {% if suggestions %}<div class="rowx">Popular searches {% for term in suggestions %}<a href="?q={{ term.term|urlencode }}">{{ term.term }}</a>{% endfor %}</div>{% endif %}

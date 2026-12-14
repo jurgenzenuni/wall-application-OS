@@ -8,7 +8,7 @@
 <h1>Find your next wallpaper.</h1>
 {% include "search.html" %}
 <div class="rowx">{% for topic in topics %}<a href="/gallery/?q={{ topic }}">{{ topic }}</a>{% endfor %}</div></div>
-{% if daily %}<a class="credit" href="{{ daily.link }}">{{ daily.title|truncatechars:42 }}{% if daily.owner %} · @{{ daily.owner }}{% endif %} ↗</a>{% endif %}
+{% if daily %}<a class="credit" href="{{ daily.link }}">View wallpaper ↗</a>{% endif %}
 </section>
 <div class="wrap">
 <header><h2>Trending now</h2><a href="/gallery/">Explore all ↗</a></header>

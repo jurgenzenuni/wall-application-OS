@@ -4,8 +4,6 @@
 <header><a href="/gallery/">← Explore</a><button id="expand">Fullscreen ⛶</button></header>
 <div class="split"><section class="stage"><div id="device"><img src="{{ wall.preview }}" alt="{{ wall.title }}"><b>09:41</b></div></section>
 <aside class="panel"><small>{% if wall.ai %}STUDIO · {% endif %} {% if wall.public %}WALLPAPER{% else %}PRIVATE{% endif %}</small>
-<h2>{{ wall.title }}</h2>{% if wall.owner %}<a href="{% url 'profile_other' wall.owner %}">@{{ wall.owner }} ↗</a>{% endif %}
-<p>{% if wall.width %}{{ wall.width }} × {{ wall.height }} · {{ wall.size|filesizeformat }} · {% endif %}{{ wall.downloads }} downloads · <span id="favorite-count">{{ wall.saves }} favorite{{ wall.saves|pluralize }}</span></p>
 <div class="rowx">{% include 'save.html' %}{% if wall.public %}<button data-share="{{ wall.link }}">Share ↗</button>{% endif %}</div>
 {% if username %}
 <details class="collection-picker">
@@ -36,8 +34,13 @@
 <form id="crop" action="{% url 'asset' wall.pk 'original' %}">
 <div hidden><label>Horizontal<input type="range" name="x"></label><label>Vertical<input type="range" name="y"></label><p>Exports resize to fit, including upscaling.</p></div>
 <button class="primary">Download ↓</button></form>
+<details class="wallpaper-info">
+<summary>Wallpaper details</summary>
+<h2>{{ wall.title }}</h2>{% if wall.owner %}<a href="{% url 'profile_other' wall.owner %}">@{{ wall.owner }} ↗</a>{% endif %}
+<p>{% if wall.width %}{{ wall.width }} × {{ wall.height }} · {{ wall.size|filesizeformat }} · {% endif %}{{ wall.downloads }} downloads · <span id="favorite-count">{{ wall.saves }} favorite{{ wall.saves|pluralize }}</span></p>
 <div class="rowx">{% if wall.color %}<a href="/gallery/?color={{ wall.hue }}"><i class="swatch" style="background:{{ wall.color }}"></i> {{ wall.hue }}</a>{% endif %}
 {% for tag in tags %}<a href="/gallery/?q={{ tag|urlencode }}">{{ tag }}</a>{% endfor %}</div>
+</details>
 {% if username %}
 
 {% if wall.public %}<form method="post" action="{% url 'change' wall.pk %}">{% csrf_token %}<button name="action" value="cover">Set as profile cover</button></form>{% endif %}

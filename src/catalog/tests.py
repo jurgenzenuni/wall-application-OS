@@ -223,3 +223,16 @@ class CatalogTests(TransactionTestCase):
         self.assertEqual(response.status_code, 422)
         self.assertIn("error", response.json())
         self.assertEqual(self.studio_post(action="status").status_code, 409)
+
+    def test_wallpaper_metadata_stays_off_cards(self):
+        self.client.post(self.action, {"action": "publish"})
+        self.wall.refresh_from_db()
+        for path in ("/", "/gallery/", "/profile/"):
+            page = self.client.get(path)
+            self.assertContains(page, f'data-wall="{self.wall.pk}"')
+            self.assertContains(page, f'alt="{self.wall.title}"')
+            self.assertNotContains(page, 'class="caption"')
+            self.assertNotContains(page, f'>{self.wall.title}<')
+        detail = self.client.get(self.wall.link)
+        self.assertContains(detail, '<details class="wallpaper-info">')
+        self.assertContains(detail, 'href="/gallery/?q=deep%20blue"')
